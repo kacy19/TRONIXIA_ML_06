@@ -1,0 +1,76 @@
+Stock Price Prediction
+Time Series Forecasting using ARIMA & Prophet
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from statsmodels.tsa.arima.model import ARIMA
+from sklearn.metrics import mean_squared_error
+from prophet import Prophet
+
+
+df = pd.read_csv(r"E:\Tronixia Projects\ML\STOCK PRICE PREDICTION\Stocks\AAPL.us.txt")
+df.head()
+
+import pandas as pd
+df = pd.read_csv(r"E:\Tronixia Projects\ML\STOCK PRICE PREDICTION\Stocks\AAPL.us.txt")
+print(df.columns)
+df["Date"] = pd.to_datetime(df["Date"])
+df.set_index("Date", inplace=True)
+df = df.asfreq('B')   
+df = df.fillna(method='ffill')
+df.head()
+
+
+plt.figure(figsize=(10,5))
+plt.plot(data)
+plt.title("Stock Price Trend")
+plt.show()
+
+
+rolling_mean = data.rolling(30).mean()
+plt.plot(data, label="Original")
+plt.plot(rolling_mean, label="Rolling Mean")
+plt.legend()
+plt.show()
+
+
+train_size = int(len(data)*0.8)
+train, test = data[:train_size], data[train_size:]
+
+import warnings
+warnings.filterwarnings("ignore")
+model = ARIMA(train, order=(5,1,0))
+model_fit = model.fit()
+forecast_arima = model_fit.forecast(steps=len(test))
+
+rmse = np.sqrt(mean_squared_error(test, forecast_arima))
+print("ARIMA RMSE:", rmse)
+
+
+plt.plot(test.index, test, label="Actual")
+plt.plot(test.index, forecast_arima, label="Predicted")
+plt.legend()
+plt.title("ARIMA Forecast")
+plt.show()
+
+prophet_df = data.reset_index()
+prophet_df.columns = ["ds", "y"]
+
+model_p = Prophet()
+model_p.fit(prophet_df)
+
+future = model_p.make_future_dataframe(periods=30)
+forecast_prophet = model_p.predict(future)
+
+model_p.plot(forecast_prophet)
+plt.title("Prophet Forecast")
+plt.show()
+
+model_p.plot_components(forecast_prophet)
+plt.show()
+
+prophet_test = forecast_prophet.set_index("ds").iloc[-len(test):]["yhat"]
+rmse_prophet = np.sqrt(mean_squared_error(test, prophet_test))
+print("Prophet RMSE:", rmse_prophet)
+
